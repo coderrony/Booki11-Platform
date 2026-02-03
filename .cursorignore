@@ -1,0 +1,8 @@
+# Cursor ignore file
+# Explicitly allow .env files (negation pattern)
+!.env
+!**/.env
+!**/.env.*
+
+# Add other patterns you want to ignore below
+

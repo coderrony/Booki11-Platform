@@ -1,0 +1,172 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PARTNER
+  ADMIN
+  SUPPORT
+}
+
+enum UserStatus {
+  PENDING
+  APPROVED
+  RESTRICTED
+}
+
+model User {
+  id            String            @id @default(cuid())
+  name          String            // Full name for compatibility
+  firstName     String?           // First name field
+  lastName      String?           // Last name field
+  email         String            @unique
+  image         String?
+  emailVerified DateTime?
+  password      String?
+  accounts      Account[]
+  role          Role              @default(PARTNER)
+  status        UserStatus        @default(PENDING)
+  otp           String?
+  otpExpires    DateTime?
+  otpAttempts   Int               @default(0) // Track failed OTP attempts
+  otpBlockedUntil DateTime?       // Temporary block after too many failed attempts
+  contact       String?
+  contactUrl    String?
+  website       String?
+  phone         String?
+  promoCode     String?           // Partner promo code, null by default during registration
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model VerificationToken {
+  id      String   @id @default(cuid())
+  email   String
+  token   String   @unique
+  expires DateTime
+
+  @@unique([email, token])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  email     String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@unique([email, token])
+  @@index([token])
+  @@index([email])
+}
+
+enum CommissionStatus {
+  PENDING       // Commission received but not yet available for withdrawal
+  AVAILABLE     // Available for withdrawal (weekly threshold met)
+  WITHDRAWN     // Withdrawn by admin
+  PROCESSING    // Withdrawal in progress
+}
+
+enum WithdrawalStatus {
+  PENDING       // Withdrawal requested, awaiting admin approval
+  PROCESSING    // Admin is processing the withdrawal
+  COMPLETED     // Withdrawal completed
+  REJECTED      // Withdrawal rejected
+}
+
+// Commission transactions tracking
+model Commission {
+  id              String            @id @default(cuid())
+  userId          String            // Partner or Admin user ID
+  amount          Float             // Commission amount in USD
+  currency        String            @default("USD")
+  promoCode       String?           // Promo code if applicable (null for admin)
+  percentage      Float?            // Percentage of total commission (10%, 20%, or null for 100%)
+  totalAmount     Float             // Total commission amount from the bet
+  status          CommissionStatus  @default(PENDING)
+  weekStartDate   DateTime          // Wednesday of the week this commission belongs to
+  withdrawalId    String?           // Reference to withdrawal if withdrawn
+  withdrawal      Withdrawal?       @relation(fields: [withdrawalId], references: [id])
+  metadata        Json?             // Additional metadata (bet info, etc.)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([userId])
+  @@index([status])
+  @@index([weekStartDate])
+  @@index([createdAt])
+}
+
+// Withdrawal records
+model Withdrawal {
+  id              String            @id @default(cuid())
+  userId          String            // Partner or Admin user ID
+  amount          Float             // Total withdrawal amount
+  currency        String            @default("USD")
+  status          WithdrawalStatus  @default(PENDING)
+  weekStartDate   DateTime          // Wednesday of the week
+  weekEndDate     DateTime          // Next Wednesday
+  requestedAt     DateTime          @default(now())
+  processedAt     DateTime?         // When admin processed it
+  processedBy     String?           // Admin user ID who processed it
+  commissions     Commission[]      // Related commissions
+  notes           String?           // Admin notes
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([userId])
+  @@index([status])
+  @@index([weekStartDate])
+}
+
+enum MessageType {
+  WITHDRAWAL_COMPLETED
+  GENERAL_NOTIFICATION
+  SYSTEM_ALERT
+  ADMIN_MESSAGE
+}
+
+// Messages for partners
+model Message {
+  id              String      @id @default(cuid())
+  userId          String      // Partner user ID
+  type            MessageType
+  title           String      // Message title
+  content         String      // Message content
+  amount          Float?      // Amount if withdrawal message
+  metadata        Json?       // Additional data (withdrawal ID, etc.)
+  isRead          Boolean     @default(false)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@index([userId])
+  @@index([createdAt])
+  @@index([isRead])
+}
+
+
+

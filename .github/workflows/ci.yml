@@ -1,0 +1,116 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # Backend checks
+  backend:
+    name: Backend Build & Lint
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: booki11-backend
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Build
+        run: npm run build
+
+  # Frontend checks
+  frontend:
+    name: Frontend Build & Lint
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: booki11-frontend
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: https://api.booki11.com
+          NEXT_PUBLIC_DOMAIN: www.booki11.com
+          JWT_SECRET: test-secret-for-ci-build
+
+  # Partners checks
+  partners:
+    name: Partners Build & Lint
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: booki11-partners
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Build
+        run: npm run build
+        env:
+          AUTH_SECRET: test-secret-for-ci-build
+          DATABASE_URL: file:./dev.db
+
+  # Auto-deploy backend to AWS Lightsail
+  deploy-backend:
+    name: Deploy Backend to AWS
+    needs: [backend]
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    
+    steps:
+      - name: Deploy to Lightsail via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.LIGHTSAIL_HOST }}
+          username: ${{ secrets.LIGHTSAIL_USER }}
+          key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          script: |
+            cd ~/booki11-platform
+            git fetch origin
+            git checkout main
+            git pull origin main
+            cd booki11-backend
+            npm install --production=false
+            npm run build
+            npx prisma generate
+            pm2 restart booki11-backend || pm2 start dist/server.js --name booki11-backend
+            echo "Backend deployed successfully at $(date)"

@@ -1,0 +1,449 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+/* Custom dark variant */
+/* @custom-variant is a Tailwind CSS directive */
+@custom-variant dark (&:is(.dark *));
+
+/* 🎨 Project specific betting site colors */
+/* @theme is a Tailwind CSS v4 directive */
+@theme reference {
+  --color-primary-50: #eff6ff;
+  --color-primary-100: #dbeafe;
+  --color-primary-200: #bfdbfe;
+  --color-primary-300: #93c5fd;
+  --color-primary-400: #60a5fa;
+  --color-primary-500: #3b82f6;
+  --color-primary-600: #2563eb;
+  --color-primary-700: #1d4ed8;
+  --color-primary-800: #1e40af;
+  --color-primary-900: #1e3a8a;
+
+  /* Betting site inspired colors */
+  --color-betting-dark: #0f1419;
+  --color-betting-darker: #0a0e13;
+  --color-betting-green: #00d084;
+  --color-betting-green-hover: #00b874;
+  --color-betting-yellow: #ffd700;
+  --color-betting-red: #ff4757;
+  --color-betting-gray: #2c3e50;
+  --color-betting-gray-light: #34495e;
+}
+
+/* 🌞 Light mode default tokens */
+:root {
+  --foreground-rgb: 0, 0, 0;
+  --background-start-rgb: 214, 219, 220;
+  --background-end-rgb: 255, 255, 255;
+
+  --radius: 0.625rem;
+
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+
+  --destructive: oklch(0.577 0.245 27.325);
+
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+
+/* 🌚 Dark mode overrides */
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+
+  --destructive: oklch(0.704 0.191 22.216);
+
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+/* 🔗 Shadcn UI theme tokens */
+/* @theme inline for runtime CSS variables */
+@theme inline {
+  --font-inter: var(--font-inter);
+  --font-noto-bengali: var(--font-noto-bengali);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* GENERAL CONTAINER VARIABLES */
+  --container-width-lg: 76%;
+  --container-width-md: 90%;
+
+}
+
+/* Tailwind @layer directive for components */
+@layer components {
+
+  .container {
+    width: var(--container-width-lg);
+    margin-inline: auto;
+    max-width: 1920px;
+  }
+  .nav-bg{
+   @apply bg-gradient-to-r from-[#0a192f] via-[#0f3057] to-[#005f73] border-b border-[#1b3a57] shadow-xl backdrop-blur-sm
+  }
+
+  .btn-primary {
+    @apply bg-primary-600 hover:bg-primary-700 text-white font-medium py-2 px-4 rounded-lg transition-colors;
+  }
+
+  .btn-secondary {
+    @apply bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium py-2 px-4 rounded-lg transition-colors;
+  }
+
+  .input-field {
+    @apply w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent;
+  }
+
+  /* 🎰 Betting colors */
+  .betting-green {
+    color: #00d084;
+  }
+
+  .betting-green-hover:hover {
+    color: #00b874;
+  }
+
+  .betting-dark {
+    background-color: #0f1419;
+  }
+
+  .betting-darker {
+    background-color: #0a0e13;
+  }
+  /* custom scrollbar style */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #555; /* scrollbar color */
+  border-radius: 10px;
+  border: 2px solid transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: #00d084; /* hover color */
+}
+
+/* For Firefox */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #555 transparent;
+}
+
+}
+
+/* Tailwind @layer directive for base styles */
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-gray-900 text-gray-100;
+    font-family: var(--font-inter);
+  }
+
+  /* 🎨 Custom Sonner Toast Styling */
+  [data-sonner-toast] {
+    border-radius: 12px !important;
+    padding: 16px !important;
+    font-weight: 600 !important;
+    backdrop-filter: blur(10px) !important;
+  }
+
+  [data-sonner-toast][data-type="success"] {
+    background: linear-gradient(135deg, #064e3b 0%, #047857 100%) !important;
+    border: 2px solid #10b981 !important;
+    color: #ffffff !important;
+    box-shadow: 0 10px 40px rgba(16, 185, 129, 0.4) !important;
+  }
+
+  [data-sonner-toast][data-type="error"] {
+    background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 100%) !important;
+    border: 2px solid #ef4444 !important;
+    color: #ffffff !important;
+    box-shadow: 0 10px 40px rgba(239, 68, 68, 0.4) !important;
+  }
+
+  [data-sonner-toast][data-type="warning"] {
+    background: linear-gradient(135deg, #78350f 0%, #92400e 100%) !important;
+    border: 2px solid #f59e0b !important;
+    color: #ffffff !important;
+    box-shadow: 0 10px 40px rgba(245, 158, 11, 0.4) !important;
+  }
+
+  [data-sonner-toast][data-type="info"] {
+    background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%) !important;
+    border: 2px solid #3b82f6 !important;
+    color: #ffffff !important;
+    box-shadow: 0 10px 40px rgba(59, 130, 246, 0.4) !important;
+  }
+
+  [data-sonner-toast] [data-title] {
+    font-size: 16px !important;
+    font-weight: 700 !important;
+    margin-bottom: 4px !important;
+  }
+
+  [data-sonner-toast] [data-description] {
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    line-height: 1.6 !important;
+    opacity: 0.95 !important;
+    white-space: pre-line !important;
+  }
+
+  [data-sonner-toast] [data-close-button] {
+    background: rgba(255, 255, 255, 0.2) !important;
+    border: 1px solid rgba(255, 255, 255, 0.3) !important;
+    color: #ffffff !important;
+    border-radius: 6px !important;
+    transition: all 0.2s !important;
+  }
+
+  [data-sonner-toast] [data-close-button]:hover {
+    background: rgba(255, 255, 255, 0.3) !important;
+    transform: scale(1.1) !important;
+  }
+
+  /* Icon styling */
+  [data-sonner-toast] [data-icon] {
+    width: 24px !important;
+    height: 24px !important;
+  }
+
+  /* Animation */
+  [data-sonner-toast] {
+    animation: slideIn 0.3s ease-out !important;
+  }
+
+  @keyframes slideIn {
+    from {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+
+  h1 {
+    font-size: 2.5rem;
+    @apply font-extrabold;
+  }
+  h2 {
+    font-size: 2rem;
+    @apply font-bold;
+  }
+  h3 {
+    font-size: 1.75rem;
+    @apply font-semibold;
+  }
+  h4 {
+    font-size: 1.5rem;
+    @apply font-medium;
+  }
+  h5 {
+    font-size: 1.25rem;
+    @apply font-normal;
+  }
+  h6 {
+    font-size: 1rem;
+    @apply font-light;
+  }
+
+  p {
+    @apply font-normal;
+  }
+
+  /* fonts */
+  .font-inter {
+    font-family: var(--font-inter);
+  }
+  .font-noto-bengali {
+    font-family: var(--font-noto-bengali);
+  }
+}
+
+
+/* MEDIA QUERIES (tablets) */
+@media screen and (max-width: 1024px) {
+  body {
+    font-size: 1rem;
+  }
+
+  .container {
+    width: var(--container-width-md);
+  }
+
+  section {
+    padding: 4rem 0;
+  }
+
+  section > p {
+    width: 72%;
+    margin-bottom: 2.5rem;
+  }
+
+  h1 {
+    font-size: 2.1rem;
+  }
+
+  h2 {
+    font-size: 1.75rem;
+  }
+
+  h3 {
+    font-size: 1.5rem;
+  }
+}
+
+/* MEDIA QUERIES (phones) - Mobile-friendly typography for betting app */
+@media screen and (max-width: 600px) {
+  h1 {
+    font-size: 1.75rem;  /* ~28px - strong but not huge for mobile */
+  }
+
+  h2 {
+    font-size: 1.5rem;   /* ~24px */
+  }
+
+  h3 {
+    font-size: 1.25rem;  /* ~20px */
+  }
+
+  h4 {
+    font-size: 1rem;     /* ~16px - readable, not too small */
+  }
+
+  h5 {
+    font-size: 0.9rem;   /* ~14px */
+  }
+
+  h6 {
+    font-size: 0.875rem; /* ~14px */
+  }
+
+  .btn {
+    padding: 0.6rem 1.5rem;
+  }
+
+  section {
+    padding: 2rem 0;
+  }
+
+  section > p {
+    width: var(--container-width-md);
+  }
+}

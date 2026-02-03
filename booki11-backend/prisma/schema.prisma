@@ -1,0 +1,551 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                    String    @id @default(cuid())
+  email                 String    @unique
+  emailVerified         Boolean   @default(false)
+  phone                 String
+  passwordHash          String
+  firstName             String
+  lastName              String
+  dateOfBirth           DateTime?
+  country               String?
+  isActive              Boolean   @default(false)
+  referralCode          String?   @unique
+  referredBy            String?
+  specialCommissionRate Decimal?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  promoCode             String? // Optional promo code supplied at registration
+  otp                   String? // 6-digit email verification OTP
+  otpExpiresAt          DateTime? // OTP expiry timestamp
+
+  // Relations
+  referredByUser        User?               @relation("UserReferrals", fields: [referredBy], references: [id])
+  referredUsers         User[]              @relation("UserReferrals")
+  emailVerifications    EmailVerification[]
+  wallet                Wallet?
+  transactions          Transaction[]
+  createdP2POrders      P2POrder[]          @relation("P2POrderCreator")
+  p2pTradesBuyer        P2PTrade[]          @relation("P2PTradeBuyer")
+  p2pTradesSeller       P2PTrade[]          @relation("P2PTradeSeller")
+  p2pMessages           P2PMessage[]        @relation("P2PMessageSender")
+  sentCoinTransfers     CoinTransfer[]      @relation("CoinTransferSender")
+  receivedCoinTransfers CoinTransfer[]      @relation("CoinTransferRecipient")
+  paymentMethods        UserPaymentMethod[]
+  // New relations for P2P offer-based bets
+  createdOffers         BetOffer[]
+  betAcceptLegsAsMaker  BetAcceptLeg[]      @relation("BetAcceptLeg_maker")
+  betAcceptLegsAsTaker  BetAcceptLeg[]      @relation("BetAcceptLeg_taker")
+  // Old bet system relations
+  createdBets           Bet[]               @relation("BetCreator")
+  betAcceptances        BetAcceptance[]
+  wonBetAcceptances     BetAcceptance[]     @relation("BetWinner")
+  // User messages
+  messages              UserMessage[]
+
+  @@map("users")
+}
+
+model EmailVerification {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("email_verifications")
+}
+
+model Wallet {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  balance       Decimal  @default(0)
+  lockedBalance Decimal  @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@map("wallets")
+}
+
+model CommissionSettings {
+  id                String   @id @default(cuid())
+  commissionPerCoin Decimal  @default(0.05)
+  isActive          Boolean  @default(true)
+  createdBy         String?
+  effectiveFrom     DateTime @default(now())
+  createdAt         DateTime @default(now())
+
+  @@map("commission_settings")
+}
+
+model League {
+  id        Int      @id
+  name      String
+  code      String?
+  imagePath String?
+  countryId Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  fixtures Fixture[]
+  seasons  Season[]
+
+  @@map("leagues")
+}
+
+model Season {
+  id        Int      @id
+  leagueId  Int
+  name      String
+  code      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  league   League    @relation(fields: [leagueId], references: [id])
+  fixtures Fixture[]
+
+  @@map("seasons")
+}
+
+model Team {
+  id        Int      @id
+  name      String
+  code      String?
+  imagePath String?
+  countryId Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  homeFixtures Fixture[] @relation("HomeTeam")
+  awayFixtures Fixture[] @relation("AwayTeam")
+
+  @@map("teams")
+}
+
+model Fixture {
+  id               Int      @id
+  leagueId         Int
+  seasonId         Int
+  stageId          Int?
+  round            String?
+  localteamId      Int
+  visitorteamId    Int
+  startingAt       DateTime
+  type             String
+  live             Boolean  @default(false)
+  status           String
+  note             String?
+  venueId          Int?
+  tossWonTeamId    Int?
+  winnerTeamId     Int?
+  totalOversPlayed Int?
+  elected          String?
+  lastUpdated      DateTime @default(now())
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  // Relations
+  league      League       @relation(fields: [leagueId], references: [id])
+  season      Season       @relation(fields: [seasonId], references: [id])
+  localteam   Team         @relation("HomeTeam", fields: [localteamId], references: [id])
+  visitorteam Team         @relation("AwayTeam", fields: [visitorteamId], references: [id])
+  scoreboards Scoreboard[]
+  bets        Bet[]
+
+  @@map("fixtures")
+}
+
+model Scoreboard {
+  id        String   @id @default(cuid())
+  fixtureId Int
+  teamId    Int
+  type      String
+  score     Int?
+  wickets   Int?
+  overs     Decimal?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  fixture Fixture @relation(fields: [fixtureId], references: [id])
+
+  @@map("scoreboards")
+}
+
+model ApiCache {
+  id        String   @id @default(cuid())
+  endpoint  String   @unique
+  data      String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("api_cache")
+}
+
+model Bet {
+  id                    String    @id @default(cuid())
+  creatorId             String
+  fixtureId             Int
+  betType               BetType
+  selection             String
+  targetValue           Decimal?
+  oddsPercentage        Decimal
+  creatorStake          Decimal
+  requiredAcceptorStake Decimal
+  totalPot              Decimal
+  remainingStake        Decimal
+  status                BetStatus @default(OPEN)
+  description           String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  creator     User            @relation("BetCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  fixture     Fixture         @relation(fields: [fixtureId], references: [id], onDelete: Cascade)
+  acceptances BetAcceptance[]
+
+  @@map("bets")
+}
+
+model BetAcceptance {
+  id                     String              @id @default(cuid())
+  betId                  String
+  acceptorId             String
+  acceptedStake          Decimal
+  acceptorStake          Decimal
+  acceptorOddsPercentage Decimal
+  status                 BetAcceptanceStatus @default(ACTIVE)
+  winnerId               String?
+  creatorPayout          Decimal?
+  acceptorPayout         Decimal?
+  commissionDeducted     Decimal?
+  settledAt              DateTime?
+  createdAt              DateTime            @default(now())
+
+  bet      Bet   @relation(fields: [betId], references: [id], onDelete: Cascade)
+  acceptor User  @relation(fields: [acceptorId], references: [id], onDelete: Cascade)
+  winner   User? @relation("BetWinner", fields: [winnerId], references: [id])
+
+  @@map("bet_acceptances")
+}
+
+model Transaction {
+  id            String            @id @default(cuid())
+  userId        String
+  walletId      String
+  type          TransactionType
+  amount        Decimal
+  balanceBefore Decimal
+  balanceAfter  Decimal
+  referenceId   String?
+  referenceType String?
+  description   String?
+  status        TransactionStatus @default(PENDING)
+  createdAt     DateTime          @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wallet Wallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+
+  @@map("transactions")
+}
+
+enum BetType {
+  MATCH_WINNER
+  OVER_UNDER
+  TOSS
+}
+
+enum BetStatus {
+  OPEN
+  MATCHED
+  SETTLED
+  CANCELLED
+  EXPIRED
+}
+
+enum BetAcceptanceStatus {
+  ACTIVE
+  SETTLED
+  CANCELLED
+}
+
+enum TransactionType {
+  DEPOSIT
+  WITHDRAWAL
+  BET_STAKE
+  BET_PAYOUT
+  P2P_BUY
+  P2P_SELL
+  COMMISSION
+  TRANSFER
+  ESCROW_LOCK
+  ESCROW_RELEASE
+}
+
+enum TransactionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+model P2POrder {
+  id             String         @id @default(cuid())
+  creatorId      String
+  orderType      P2POrderType
+  coinAmount     Decimal
+  minLimit       Decimal?
+  maxLimit       Decimal?
+  pricePerCoin   Decimal
+  totalAmount    Decimal
+  paymentMethods String // JSON string
+  description    String?
+  status         P2POrderStatus @default(OPEN)
+  expiresAt      DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  creator User       @relation("P2POrderCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  trades  P2PTrade[]
+
+  @@map("p2p_orders")
+}
+
+model P2PTrade {
+  id                 String         @id @default(cuid())
+  orderId            String
+  buyerId            String
+  sellerId           String
+  coinAmount         Decimal
+  pricePerCoin       Decimal
+  totalAmount        Decimal
+  paymentMethod      String
+  paymentDetails     String // JSON string
+  status             P2PTradeStatus @default(PENDING_PAYMENT)
+  transactionToken   String?        @unique
+  paymentSentAt      DateTime?
+  paymentConfirmedAt DateTime?
+  completedAt        DateTime?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  order    P2POrder     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  buyer    User         @relation("P2PTradeBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
+  seller   User         @relation("P2PTradeSeller", fields: [sellerId], references: [id], onDelete: Cascade)
+  messages P2PMessage[]
+
+  @@map("p2p_trades")
+}
+
+model P2PMessage {
+  id          String         @id @default(cuid())
+  tradeId     String
+  senderId    String
+  messageType P2PMessageType
+  content     String
+  attachments String? // JSON string
+  createdAt   DateTime       @default(now())
+
+  trade  P2PTrade @relation(fields: [tradeId], references: [id], onDelete: Cascade)
+  sender User     @relation("P2PMessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@map("p2p_messages")
+}
+
+model CoinTransfer {
+  id             String             @id @default(cuid())
+  senderId       String
+  recipientId    String
+  recipientEmail String
+  coinAmount     Decimal
+  chargeAmount   Decimal            @default(0) // Transfer charge (20%)
+  otpToken       String?
+  otpExpiresAt   DateTime?
+  status         CoinTransferStatus @default(PENDING_OTP)
+  createdAt      DateTime           @default(now())
+  completedAt    DateTime?
+
+  sender    User @relation("CoinTransferSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient User @relation("CoinTransferRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@map("coin_transfers")
+}
+
+model TransferCharge {
+  id               String              @id @default(cuid())
+  userId           String              // User who was charged
+  referenceId      String              // CoinTransfer ID or P2PTrade ID
+  referenceType    TransferChargeType  // 'COIN_TRANSFER' or 'P2P_TRADE'
+  chargeAmount     Decimal             // Charge amount deducted
+  chargeRate       Decimal             // Rate applied (0.20 = 20%)
+  transactionAmount Decimal            // Original transfer/trade amount
+  createdAt        DateTime            @default(now())
+
+  @@map("transfer_charges")
+}
+
+enum TransferChargeType {
+  COIN_TRANSFER
+  P2P_TRADE
+}
+
+enum P2POrderType {
+  BUY
+  SELL
+}
+
+enum P2POrderStatus {
+  OPEN
+  MATCHED
+  COMPLETED
+  CANCELLED
+  DISPUTED
+}
+
+enum P2PTradeStatus {
+  PENDING_PAYMENT
+  PAYMENT_SENT
+  PAYMENT_CONFIRMED
+  COMPLETED
+  CANCELLED
+  DISPUTED
+}
+
+enum P2PMessageType {
+  CHAT
+  PAYMENT_CONFIRMATION
+  SYSTEM
+}
+
+enum CoinTransferStatus {
+  PENDING_OTP
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+model UserPaymentMethod {
+  id             String   @id @default(cuid())
+  userId         String
+  methodName     String
+  accountNumber  String
+  paymentDetails String
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_payment_methods")
+}
+
+/// New models for P2P offer-based betting
+model BetOffer {
+  id             String   @id @default(cuid())
+  publicId       String   @unique
+  userId         String
+  fixtureId      Int
+  innings        Int
+  optionKey      String
+  side           String
+  expectedValue  Decimal?
+  amountTotal    Decimal
+  amountOpen     Decimal
+  status         String
+  // Betting odds and returns
+  oddsType       String?  // 'positive' or 'negative'
+  takeProfit     Decimal? // The odds percentage
+  expectedReturn Decimal? // Calculated expected return amount
+  // Match details stored at creation time
+  localteamName  String?
+  visitorteamName String?
+  // Match Winner specific team IDs (CRITICAL for settlement)
+  makerTeamId    Int?     // Team ID that offer creator (maker) bet on
+  takerTeamId    Int?     // Team ID that acceptor (taker) will bet on (opposite)
+  localteamId    Int?     // Local team ID from match
+  visitorteamId  Int?     // Visitor team ID from match
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // fixture relation removed to avoid FK constraint when fixture not synced
+  acceptLegs BetAcceptLeg[]
+
+  @@map("bet_offers")
+}
+
+model BetAcceptLeg {
+  id            String    @id @default(cuid())
+  offerId       String
+  makerUserId   String
+  takerUserId   String
+  amount        Decimal
+  termsSnapshot String
+  status        String    // 'live' | 'settled' | 'cancelled' | 'pending_manual_review'
+  createdAt     DateTime  @default(now())
+  
+  // Settlement audit trail
+  settledAt     DateTime?
+  winnerId      String?
+  loserId       String?
+  actualValue   Float?    // Actual runs/value used for settlement
+  commission    Decimal?  // Commission deducted
+  settlementNote String?  // For manual settlement notes
+  
+  // Match Winner team IDs (CRITICAL for settlement)
+  makerTeamId   Int?      // Team ID that maker bet on
+  takerTeamId   Int?      // Team ID that taker bet on (opposite of maker)
+
+  // Relations
+  offer BetOffer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  // Explicit relation names avoid ambiguity with multiple User refs
+  maker User     @relation("BetAcceptLeg_maker", fields: [makerUserId], references: [id], onDelete: Cascade)
+  taker User     @relation("BetAcceptLeg_taker", fields: [takerUserId], references: [id], onDelete: Cascade)
+
+  @@map("bet_accept_legs")
+}
+
+model UserMessage {
+  id        String              @id @default(cuid())
+  userId    String?             // null means message for all users
+  title     String
+  content   String
+  type      UserMessageType     @default(INFO)
+  isRead    Boolean             @default(false)
+  sentBy    String?             // Admin/Partner ID who sent the message
+  createdAt DateTime            @default(now())
+  expiresAt DateTime?           // Optional expiry date
+
+  // Relations
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_messages")
+}
+
+enum UserMessageType {
+  INFO
+  PROMOTION
+  WARNING
+  ALERT
+}

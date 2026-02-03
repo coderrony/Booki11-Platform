@@ -1,0 +1,18 @@
+node_modules
+
+
+# Keep environment variables out of version control
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env*.local
+# package-lock.json is committed for reproducible CI builds
+/generated/prisma
+# Only ignore local database files, NOT the entire prisma folder
+prisma/dev.db
+*.db
+*.db-journal
+
+dist
